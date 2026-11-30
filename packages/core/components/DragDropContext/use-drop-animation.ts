@@ -36,6 +36,7 @@ export const useDropAnimation = (
           ? {
               itemId: preview.type === "move" ? id : undefined,
               targetZone: preview.zone,
+              nonce: appStore.getState().nonce,
               getExpectedOrder: () =>
                 getZoneContentIds(appStore.getState().state, preview.zone),
             }

@@ -82,6 +82,7 @@ export type AppStore<
   status: Status;
   setStatus: (status: Status) => void;
   iframe: IframeConfig;
+  nonce?: string;
   _experimentalFullScreenCanvas: boolean;
   _experimentalVirtualization: boolean;
   selectedItem?: G["UserData"]["content"][0] | null;

@@ -39,6 +39,7 @@ describe("runTargetDropAnimation", () => {
   beforeEach(() => {
     animationFrames = [];
     document.body.innerHTML = "";
+    document.head.innerHTML = "";
     window.matchMedia = jest.fn().mockReturnValue({ matches: false });
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
       animationFrames.push(callback);
@@ -88,5 +89,33 @@ describe("runTargetDropAnimation", () => {
       },
       { duration: 250, easing: "ease", fill: "forwards" }
     );
+  });
+  it.each([
+    [
+      "applies the nonce to the temporary hide style",
+      "drop-nonce",
+      "drop-nonce",
+    ],
+    ["sets no nonce when none is given", undefined, null],
+  ])("%s", (_name, nonce, expected) => {
+    const zone = document.createElement("div");
+    const feedback = document.createElement("div");
+
+    zone.setAttribute("data-puck-dropzone", "root:slot");
+    document.body.append(zone, feedback);
+    feedback.getBoundingClientRect = () => rect(300);
+
+    runTargetDropAnimation({
+      feedbackElement: feedback,
+      itemId: "existing",
+      targetZone: "root:slot",
+      getExpectedOrder: () => ["existing"],
+      nonce,
+    });
+
+    const hideStyle = document.head.querySelector("style");
+
+    expect(hideStyle).not.toBeNull();
+    expect(hideStyle?.getAttribute("nonce")).toBe(expected);
   });
 });

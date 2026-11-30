@@ -18,6 +18,7 @@ import {
   defaultPreset,
   DragDropManager,
   PointerActivationConstraints,
+  StyleInjector,
 } from "@dnd-kit/dom";
 import { DragDropEventHandlers } from "@dnd-kit/abstract";
 import type { Draggable, Droppable } from "@dnd-kit/dom";
@@ -263,10 +264,15 @@ const DragDropContextClient = ({
     }
   }, []);
 
+  const nonce = useAppStore((s) => s.nonce);
+
   const [plugins] = useState(() => [
     ...(disableAutoScroll
       ? defaultPreset.plugins.filter((plugin) => plugin !== AutoScroller)
       : defaultPreset.plugins),
+    // dnd-kit registers its own StyleInjector; re-declaring it here replaces its
+    // options so the injected <style> carries the CSP nonce.
+    ...(nonce ? [StyleInjector.configure({ nonce })] : []),
     createNestedDroppablePlugin(
       {
         onChange: (params, manager) => {

@@ -1,4 +1,4 @@
-import "../../../lib/__tests__/helpers/resize-observer-stub";
+import "../../../lib/test-helpers/resize-observer-stub";
 import { act, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { ExternalInput } from "../index";

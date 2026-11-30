@@ -38,6 +38,7 @@ export function Editor() {
 | [`height`](#height)                                               | `height: "100%"`                                   | String \| Number                                                                | -            |
 | [`iframe`](#iframe)                                               | `iframe: {}`                                       | [IframeConfig](#iframe-params)                                                  | -            |
 | [`initialHistory`](#initialhistory)                               | `initialHistory: {}`                               | [InitialHistory](#initialhistory-params)                                        | -            |
+| [`nonce`](#nonce)                                                 | `nonce: "r4nd0m"`                                  | String                                                                          | -            |
 | [`metadata`](#metadata)                                           | `metadata: {}`                                     | Object                                                                          | -            |
 | [`onAction()`](#onactionaction-appstate-prevappstate)             | `onAction: (action, appState, prevAppState) => {}` | Function                                                                        | -            |
 | [`onChange()`](#onchangedata)                                     | `onChange: (data) => {}`                           | Function                                                                        | -            |
@@ -314,6 +315,21 @@ The index of the histories to set the user to.
 Append the Puck [`data`](#data) prop onto the end of [`histories`](#histories). Defaults to `true`.
 
 When `false`, the Puck `data` prop will be ignored but you must specify at least one item in the `histories` array.
+
+### `nonce`
+
+A [CSP nonce](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src#unsafe_inline_styles) to add to every `<style>` element Puck injects, including the editor and iframe styles, mirrored host styles, and the styles injected by the drag-and-drop library. See [Content Security Policy](/docs/editor/customize/styling#content-security-policy).
+
+```tsx {4} copy
+export function Editor({ nonce }: { nonce: string }) {
+  return (
+    <Puck
+      nonce={nonce}
+      // ...
+    />
+  );
+}
+```
 
 ### `onAction(action, appState, prevAppState)`
 

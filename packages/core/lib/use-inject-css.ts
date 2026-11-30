@@ -1,4 +1,5 @@
 import { useEffect, useInsertionEffect } from "react";
+import { useAppStore } from "../store";
 import {
   defaultUiStyles,
   iframeInteractionStyles,
@@ -20,6 +21,7 @@ type InjectStyleSheetOptions = {
   document?: Document;
   id: PuckStyleId;
   prepend?: boolean;
+  nonce?: string;
 };
 
 type RegisteredStyle = {
@@ -92,9 +94,14 @@ const createStyleElement = (
   target: Document,
   id: PuckStyleId,
   cssText: string,
-  prepend = false
+  prepend = false,
+  nonce?: string
 ) => {
   const el = target.createElement("style");
+
+  if (nonce) {
+    el.setAttribute("nonce", nonce);
+  }
 
   el.setAttribute(PUCK_STYLE_SOURCE_ATTRIBUTE, PUCK_STYLE_SOURCE_VALUE);
   el.setAttribute(PUCK_STYLE_ID_ATTRIBUTE, id);
@@ -134,7 +141,8 @@ export const useInjectStyleSheet = (
         targetDocument,
         options.id,
         options.cssText,
-        options.prepend
+        options.prepend,
+        options.nonce
       );
 
       registry.set(options.id, {
@@ -161,6 +169,7 @@ export const useInjectStyleSheet = (
     options?.cssText,
     options?.id,
     options?.prepend,
+    options?.nonce,
     options?.document,
     targetDocument,
   ]);
@@ -182,6 +191,7 @@ const hasStaticPuckCss = (): boolean => {
 
 export const useInjectUiCss = () => {
   const skip = hasStaticPuckCss();
+  const nonce = useAppStore((s) => s.nonce);
 
   useInjectStyleSheet(
     skip
@@ -190,6 +200,7 @@ export const useInjectUiCss = () => {
           cssText: defaultUiStyles,
           id: PUCK_STYLE_IDS.uiDefault,
           prepend: true,
+          nonce,
         }
   );
 
@@ -202,13 +213,17 @@ export const useInjectUiCss = () => {
   }, []);
 };
 
-export const useInjectIframeCss = (targetDocument?: Document) => {
+export const useInjectIframeCss = (
+  targetDocument?: Document,
+  nonce?: string
+) => {
   useInjectStyleSheet(
     targetDocument
       ? {
           cssText: iframeInteractionStyles,
           document: targetDocument,
           id: PUCK_STYLE_IDS.iframeInteractions,
+          nonce,
         }
       : null
   );

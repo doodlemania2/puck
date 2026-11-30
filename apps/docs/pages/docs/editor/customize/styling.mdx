@@ -119,3 +119,22 @@ Puck supports theming through CSS variables. See [Theming](/docs/editor/customiz
 - [Theming](/docs/editor/customize/theming)
 - [UI Overrides](/docs/editor/customize/ui-overrides)
 - [Viewports](viewports)
+
+## Content Security Policy
+
+If your site restricts inline styles with a nonce-based `style-src` policy (for example `style-src 'self' 'nonce-<random>'`), Puck's runtime `<style>` elements will be blocked unless they carry your nonce. Pass the per-request nonce to the [`nonce`](/docs/editor/api-reference/components/puck#nonce) prop:
+
+```tsx
+export function Editor({ nonce }: { nonce: string }) {
+  return (
+    <Puck
+      nonce={nonce}
+      // ...
+    />
+  );
+}
+```
+
+Puck applies the nonce to the styles it injects into the page and the preview iframe, to host styles it mirrors into the iframe, and to the styles injected by its drag-and-drop library while dragging. The nonce is read when the editor mounts, so generate a new one per page load rather than per render.
+
+The default stylesheet imports the Inter typeface from an external CDN. If your policy also restricts `style-src` origins or `font-src`, use the `no-external` CSS bundle (see [Excluding external imports](#excluding-external-imports)) and host the font yourself.
