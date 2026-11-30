@@ -32,7 +32,11 @@ export function useSyncedEditor({
   const syncingRef = useRef(false);
   const lastSyncedRef = useRef("");
   const editTimer = useRef<NodeJS.Timeout>(null);
-  const isPending = !!editTimer.current;
+
+  // Read the latest onChange through a ref. Parents (e.g. array fields) pass a
+  // new callback each render, which must not re-send the last debounced value
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const resetTimer = (clearOn: string) => {
     if (editTimer.current) {
@@ -98,14 +102,14 @@ export function useSyncedEditor({
     if (debouncedState) {
       const { ui } = appStoreApi.getState().state;
 
-      onChange(debouncedState.html, {
+      onChangeRef.current(debouncedState.html, {
         field: {
           ...ui.field,
           metadata: { from: debouncedState.from, to: debouncedState.to },
         },
       });
     }
-  }, [editor, debouncedState, onChange, appStoreApi, name]);
+  }, [debouncedState, appStoreApi]);
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -118,7 +122,7 @@ export function useSyncedEditor({
     if (!editor || editor.isDestroyed) return;
 
     // If the editor currently has pending changes, don't stomp what the user is typing
-    if (isPending) {
+    if (editTimer.current) {
       return;
     }
 

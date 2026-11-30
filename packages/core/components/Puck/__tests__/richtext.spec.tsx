@@ -630,3 +630,115 @@ describe("Puck - inline richtext keyboard undo", () => {
     ).toBe(true);
   });
 });
+
+describe("Puck - richtext sync races", () => {
+  const originalGetClientRects = Range.prototype.getClientRects;
+  const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+
+  beforeAll(() => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterAll(() => {
+    Range.prototype.getClientRects = originalGetClientRects;
+    Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("does not drop items added to an array after editing a richtext inside it", async () => {
+    const config: Config = {
+      components: {
+        List: {
+          fields: {
+            items: {
+              type: "array",
+              arrayFields: {
+                body: { type: "richtext", contentEditable: false },
+              },
+              defaultItemProps: { body: "<p>new</p>" },
+            },
+          },
+          defaultProps: { items: [{ body: "<p>one</p>" }] },
+          render: () => <div />,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "List",
+          props: { id: "list-1", items: [{ body: "<p>one</p>" }] },
+        },
+      ],
+    };
+
+    const { container } = render(
+      <Puck config={config} data={data} iframe={{ enabled: false }} />
+    );
+    await flush();
+
+    const { appStore } = getInternal();
+
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    // Expand the first array item
+    const summary = await screen.findByText(/Item #0/);
+
+    act(() => {
+      fireEvent.click(summary);
+    });
+    await flush();
+
+    const pm = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>("fieldset .ProseMirror");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+    });
+
+    act(() => {
+      appStore.getState().currentRichText!.editor.commands.insertContent("X");
+    });
+
+    const addButton = container
+      .querySelector<HTMLElement>("svg.lucide-plus")!
+      .closest("button")!;
+
+    act(() => {
+      fireEvent.click(addButton);
+    });
+    await flush();
+    act(() => {
+      fireEvent.click(addButton);
+    });
+    await flush();
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(appStore.getState().state.data.content[0].props.items).toHaveLength(
+      3
+    );
+  });
+});
