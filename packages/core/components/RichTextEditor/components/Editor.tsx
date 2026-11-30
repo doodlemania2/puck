@@ -6,6 +6,7 @@ import { EditorProps } from "../types";
 import { useAppStore, useAppStoreApi } from "../../../store";
 import { LoadedRichTextMenu } from "../../RichTextMenu";
 import { EditorInner } from "./EditorInner";
+import { Placeholder } from "../lib/placeholder";
 
 export const Editor = memo((props: EditorProps) => {
   const {
@@ -23,7 +24,13 @@ export const Editor = memo((props: EditorProps) => {
   const { extensions = [] } = tiptap;
 
   const loadedExtensions = useMemo(
-    () => [PuckRichText.configure(options), ...extensions],
+    () => [
+      PuckRichText.configure(options),
+      ...(field.placeholder
+        ? [Placeholder.configure({ placeholder: field.placeholder })]
+        : []),
+      ...extensions,
+    ],
     [field, extensions]
   );
 

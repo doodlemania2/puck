@@ -30,6 +30,14 @@
   content: "\00a0";
 }
 
+.RichTextEditor :global(.rich-text .is-editor-empty::before) {
+  content: attr(data-placeholder);
+  color: var(--puck-color-grey-05);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
 .RichTextEditor :global(.rich-text pre code) {
   display: block;
   padding: var(--puck-space-2) var(--puck-space-3);
