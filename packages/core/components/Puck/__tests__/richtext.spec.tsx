@@ -649,6 +649,86 @@ describe("Puck - richtext sync races", () => {
     cleanup();
   });
 
+  it("applies an external change that arrives during the inline pending window", async () => {
+    const config: Config = {
+      components: {
+        Text: {
+          fields: {
+            content: { type: "richtext", contentEditable: true },
+          },
+          render: ({ content }) => <div>{content}</div>,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        { type: "Text", props: { id: "text-1", content: "<p>START</p>" } },
+      ],
+    };
+
+    const { container } = render(
+      <Puck config={config} data={data} iframe={{ enabled: false }} />
+    );
+    await flush();
+
+    let pm!: HTMLElement;
+    await waitFor(() => {
+      const el = container.querySelector<HTMLElement>(".ProseMirror");
+      expect(el).not.toBeNull();
+      pm = el!;
+    });
+
+    const { appStore } = getInternal();
+
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+    });
+
+    const rteEditor = appStore.getState().currentRichText!.editor;
+
+    // Inline keystroke opens the pending window
+    act(() => {
+      rteEditor.commands.insertContent(" typed");
+    });
+
+    // Let the 50ms debounce flush, then a sidebar edit lands inside the 200ms window
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    act(() => {
+      dispatchReplace(appStore, "text-1", {
+        type: "Text",
+        props: { id: "text-1", content: "<p>FROM SIDEBAR</p>" },
+      });
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(pm.textContent).toContain("FROM SIDEBAR");
+    expect(pm.textContent).not.toContain("typed");
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "FROM SIDEBAR"
+    );
+  });
+
   it("does not drop items added to an array after editing a richtext inside it", async () => {
     const config: Config = {
       components: {

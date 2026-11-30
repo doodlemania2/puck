@@ -1,6 +1,6 @@
 import { useEditor } from "@tiptap/react";
 import type { Extensions, JSONContent, Editor } from "@tiptap/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { UiState } from "../../../types";
 import { useAppStoreApi } from "../../../store";
@@ -32,6 +32,9 @@ export function useSyncedEditor({
   const syncingRef = useRef(false);
   const lastSyncedRef = useRef("");
   const editTimer = useRef<NodeJS.Timeout>(null);
+  // Bumped when the pending window closes, so external content that arrived
+  // during the window is applied by the sync effect below
+  const [pendingTick, setPendingTick] = useState(0);
 
   // Read the latest onChange through a ref. Parents (e.g. array fields) pass a
   // new callback each render, which must not re-send the last debounced value
@@ -46,6 +49,7 @@ export function useSyncedEditor({
     editTimer.current = setTimeout(() => {
       if (lastSyncedRef.current === clearOn) {
         editTimer.current = null;
+        setPendingTick((tick) => tick + 1);
       }
     }, 200);
   };
@@ -145,7 +149,7 @@ export function useSyncedEditor({
     }
 
     syncingRef.current = false;
-  }, [content, editor, appStoreApi]);
+  }, [content, editor, appStoreApi, pendingTick]);
 
   return editor;
 }
