@@ -87,7 +87,8 @@ export function Render<
         fieldTransforms={fieldTransforms}
       />
     ),
-    fieldTransforms
+    fieldTransforms,
+    defaultedData.root
   );
 
   const nextContextValue = useMemo<DropZoneContext>(

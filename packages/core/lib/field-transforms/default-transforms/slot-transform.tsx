@@ -30,10 +30,13 @@ export const getSlotTransform = (
 type SlotTransformParams = Parameters<SlotTransform["slot"]>[0];
 type RenderSlot = (dzProps: DropZoneProps & { content: Content }) => ReactNode;
 
-export type SlotComponentCache = Map<
-  string,
-  { Slot: SlotComponent; params: SlotTransformParams; render: RenderSlot }
->;
+type SlotCacheEntry = {
+  Slot: SlotComponent;
+  params: SlotTransformParams;
+  render: RenderSlot;
+};
+
+export type SlotComponentCache = Map<string, SlotCacheEntry>;
 
 /**
  * Like getSlotTransform, but hands back the same slot component for the same
@@ -49,7 +52,7 @@ export const getCachedSlotTransform = (
     let entry = cache.get(params.propPath);
 
     if (!entry) {
-      const created = { params, render } as NonNullable<typeof entry>;
+      const created = { params, render } as SlotCacheEntry;
       created.Slot = ((dzProps: DropZoneProps) => {
         const { value: content, propName, field } = created.params;
 
