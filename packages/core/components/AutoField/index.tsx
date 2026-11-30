@@ -73,6 +73,7 @@ type AutoFieldInternalProps<
   FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
 > = FieldPropsInternalOptional<ValueType, FieldType> & {
   Label?: React.FC<FieldLabelPropsInternal>;
+  trackFocus?: boolean;
 } & Pick<FieldPropsInternal<ValueType, FieldType>, "expanded" | "onToggle">;
 
 function AutoFieldInternal<
@@ -84,7 +85,7 @@ function AutoFieldInternal<
   const readOnly = useAppStore(useShallow((s) => s.selectedItem?.readOnly));
   const nestedFieldContext = useContext(NestedFieldContext);
 
-  const { id, Label = FieldLabelInternal } = props;
+  const { id, Label = FieldLabelInternal, trackFocus = true } = props;
 
   const field = props.field as Field<ValueType>;
   const label = field.label;
@@ -165,6 +166,7 @@ function AutoFieldInternal<
   const onFocus = useCallback(
     (e: React.FocusEvent) => {
       if (
+        trackFocus &&
         mergedProps.name &&
         (e.target.nodeName === "INPUT" || e.target.nodeName === "TEXTAREA")
       ) {
@@ -178,19 +180,22 @@ function AutoFieldInternal<
         });
       }
     },
-    [mergedProps.name]
+    [trackFocus, mergedProps.name]
   );
 
-  const onBlur = useCallback((e: React.FocusEvent) => {
-    if ("name" in e.target) {
-      dispatch({
-        type: "setUi",
-        ui: {
-          field: { focus: null },
-        },
-      });
-    }
-  }, []);
+  const onBlur = useCallback(
+    (e: React.FocusEvent) => {
+      if (trackFocus && "name" in e.target) {
+        dispatch({
+          type: "setUi",
+          ui: {
+            field: { focus: null },
+          },
+        });
+      }
+    },
+    [trackFocus]
+  );
 
   let Children = useMemo(() => {
     if (field.type !== "custom" && field.type !== "slot") {
@@ -293,8 +298,13 @@ function AutoFieldPublicInternal<
   FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
 >({
   value,
+  name,
   ...props
-}: FieldProps<FieldType, ValueType> & { value: any; id: string }) {
+}: FieldProps<FieldType, ValueType> & {
+  value: any;
+  id: string;
+  name: string;
+}) {
   const DefaultLabel = useMemo(() => {
     const DefaultLabel = (labelProps: any) => (
       <div
@@ -311,7 +321,7 @@ function AutoFieldPublicInternal<
   const field = props.field as Field<ValueType>;
 
   const { expanded, toggleExpanded, unsetExpanded } = useExpandedFieldGroup({
-    fieldGroupKey: props.id,
+    fieldGroupKey: name,
     defaultExpanded:
       field.type === "object" ? field.defaultExpanded : undefined,
   });
@@ -320,29 +330,27 @@ function AutoFieldPublicInternal<
   // TODO: Remove when #1834 (https://github.com/puckeditor/puck/issues/1834) is fixed. Currently is impossible to pass an explicit id to the AutoField API.
   useEffect(() => {
     return () => unsetExpanded();
-  }, [unsetExpanded, props.id]);
+  }, [unsetExpanded, name]);
 
   const onChange = useCallback(
     (value: any) => {
-      if (!props.id) return;
-
-      fieldStore.setState({ [props.id]: value });
+      fieldStore.setState({ [name]: value });
 
       props.onChange(value);
     },
-    [fieldStore, props.onChange, props.id]
+    [fieldStore, props.onChange, name]
   );
 
   useEffect(() => {
-    if (!props.id) return;
-
-    fieldStore.setState({ [props.id]: value });
-  }, [props.id, value, fieldStore]);
+    fieldStore.setState({ [name]: value });
+  }, [name, value, fieldStore]);
 
   const internalProps: AutoFieldInternalProps<ValueType, FieldType> = {
     ...props,
+    name,
     onChange,
     Label: DefaultLabel,
+    trackFocus: false,
   };
 
   if (props.field.type === "object") {
@@ -357,15 +365,25 @@ export function AutoField<
   ValueType = any,
   FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
 >(props: FieldProps<FieldType, ValueType> & { value: any }) {
-  const id = useSafeId();
+  // Always generated: keys the field store and expanded state. It is kept
+  // separate from `id` because a user-provided id may contain characters
+  // (dots, brackets) that are path separators in the field store.
+  const key = useSafeId();
 
   if (props.field.type === "slot") {
     return null;
   }
 
+  // The DOM id respects a user-provided id, falling back to the generated one
+  const id = props.id || key;
+
   return (
-    <fieldContextStore.Provider value={{ [id]: props.value }}>
-      <AutoFieldPublicInternal<ValueType, FieldType> {...props} id={id} />
+    <fieldContextStore.Provider value={{ [key]: props.value }}>
+      <AutoFieldPublicInternal<ValueType, FieldType>
+        {...props}
+        id={id}
+        name={key}
+      />
     </fieldContextStore.Provider>
   );
 }
