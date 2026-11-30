@@ -1,6 +1,3 @@
-import { logAgentMessage } from "../lib/log-agent-message";
-
-logAgentMessage();
 
 export { Render } from "../components/ServerRender";
 

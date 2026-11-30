@@ -16,21 +16,21 @@ STFoA-Church (`src/modules/sites/`), not here. This fork holds only changes that
 4. Run `pnpm install --frozen-lockfile && pnpm test && pnpm build`.
 5. Push `doodle`. Update the "Synced to" line below.
 
-Synced to: upstream v0.24.0
+Synced to: upstream v0.24.2
 
 ## Publishing
 
 - npm name: `@doodlemania/puck`, built from `packages/core`.
 - The source name stays `@puckeditor/core`. The publish workflow renames it at build time.
 - Consumers install it with an alias, so import paths do not change:
-  `"@puckeditor/core": "npm:@doodlemania/puck@^0.24.0"`
+  `"@puckeditor/core": "npm:@doodlemania/puck@^0.24.2"`
 - Release: tag `vX.Y.Z` on `doodle`. A manual run of the workflow is a dry run.
 - Secret: the workflow reads the GitHub Actions secret `NPM_TOKEN` (an npm automation token for the
   `@doodlemania` scope). The value is also in OpenBao. Never put it in a file.
 - Pre-release policy: a tag with a hyphen, such as `v0.25.0-doodle.1`, publishes under the `next`
   dist-tag. `latest` moves only on a plain `vX.Y.Z` tag. Consumers pin the exact version.
 - Sync: the `Sync upstream` workflow runs each Monday. It opens a pull request that merges the latest
-  upstream release tag into `doodle`. On a conflict it opens an issue.
+  upstream release tag into `doodle`. On a conflict it opens an issue; this repo has Issues disabled, so the run fails instead and the failed-run email is the notice.
 
 ## Patches carried
 
@@ -40,3 +40,13 @@ List every patch here with its reason, so a rebase conflict is easy to judge.
    shows plain text only. Upstream injected the raw string with `dangerouslySetInnerHTML`, so a
    stored `<script>`, `javascript:` link or `onerror` handler reached server-rendered output.
    Test: `components/RichTextEditor/__tests__/render-fallback.spec.tsx`.
+
+## Opt-outs from upstream
+
+Dropped after merging v0.24.2 (Derek, 2026-11-30); re-apply on every sync:
+
+- `logAgentMessage` (`lib/log-agent-message.ts`) and the `@vercel/detect-agent` dependency: a server
+  console warning aimed at AI agents.
+- `AGENTS.package.md` and the build/pack steps that ship `CLAUDE.md` / `AGENTS.md` in the package.
+
+Kept on purpose: the `@puckeditor/core` CLI bin, and the Inter font from `cdn.puck.run`.

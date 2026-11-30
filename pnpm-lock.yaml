@@ -159,7 +159,7 @@ importers:
         version: 0.4.0
       '@puckeditor/cli':
         specifier: latest
-        version: 0.25.0-canary.7c155274(@types/node@20.19.41)
+        version: 0.25.0-canary.8b6e0f33(@types/node@20.19.41)
       '@radix-ui/react-popover':
         specifier: ^1.1.15
         version: 1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -226,9 +226,6 @@ importers:
       '@tiptap/react':
         specifier: ^3.30.4
         version: 3.33.1(@floating-ui/dom@1.7.6)(@tiptap/core@3.33.1(@tiptap/pm@3.33.1))(@tiptap/pm@3.33.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      '@vercel/detect-agent':
-        specifier: ^1.2.7
-        version: 1.2.7
       fast-equals:
         specifier: 5.2.2
         version: 5.2.2
@@ -2603,8 +2600,8 @@ packages:
   '@preact/signals-core@1.14.2':
     resolution: {integrity: sha512-RZHdBj9ZF4n40Rp4jS052EHHjBWf96P9oNdXPfhQTovCuWY9iQn3Gq+gOTJSgBO9A/JBuPfMOWsSX/lIU9Pc/A==}
 
-  '@puckeditor/cli@0.25.0-canary.7c155274':
-    resolution: {integrity: sha512-lOMacxL4tk9LWiGHZC3ESZJgyABWyCorzD3LTabNCS3M2I+0cvKTu1SHFjjtcN35Mhdbebh2eg6E+NBiMuzj/A==}
+  '@puckeditor/cli@0.25.0-canary.8b6e0f33':
+    resolution: {integrity: sha512-rUVnYwALhBBtHsGJ5ld8r+pO80lqnXz5HtFDocpaWgmj9WauZzbP9OfEmvepNdhcBAQzgLTYly9fii2wus0p3A==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -11140,7 +11137,7 @@ snapshots:
 
   '@preact/signals-core@1.14.2': {}
 
-  '@puckeditor/cli@0.25.0-canary.7c155274(@types/node@20.19.41)':
+  '@puckeditor/cli@0.25.0-canary.8b6e0f33(@types/node@20.19.41)':
     dependencies:
       '@babel/parser': 7.29.3
       '@inquirer/checkbox': 4.3.2(@types/node@20.19.41)
@@ -11148,6 +11145,7 @@ snapshots:
       '@inquirer/input': 4.3.1(@types/node@20.19.41)
       '@inquirer/password': 4.0.23(@types/node@20.19.41)
       '@inquirer/select': 4.4.2(@types/node@20.19.41)
+      '@vercel/detect-agent': 1.2.7
       picocolors: 1.1.1
       tinyglobby: 0.2.16
       yaml: 2.9.0
