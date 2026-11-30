@@ -63,6 +63,11 @@ type ComponentConfigInternal<
   UserField extends BaseField = {}
 > = {
   render: PuckComponent<RenderProps>;
+  /**
+   * Rendered in place of this component if its `render` throws. Published
+   * output renders nothing by default; the editor shows a neutral message.
+   */
+  renderError?: (props: { error: Error; type: string }) => ReactNode;
   label?: string;
   defaultProps?: FieldProps;
   fields?: Fields<FieldProps, UserField>;

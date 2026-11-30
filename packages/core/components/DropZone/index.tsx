@@ -55,6 +55,7 @@ import useRenderProps from "../../lib/props/render/use-render-props";
 import { MemoizeComponent } from "../MemoizeComponent";
 import { VirtualizedDropZone } from "./VirtualizedDropZone";
 import { LinePlaceholder } from "./LinePlaceholder";
+import { ComponentErrorBoundary } from "../ComponentErrorBoundary";
 
 const getClassName = getClassNameFactory("DropZone", styles);
 
@@ -244,13 +245,20 @@ const DropZoneChild = ({
       {(dragRef) => {
         if (componentConfig?.inline && !isInserting) {
           return (
-            <MemoizeComponent
-              Component={Render}
-              componentProps={{
-                ...transformedProps,
-                puck: { ...transformedProps.puck, dragRef },
-              }}
-            />
+            <ComponentErrorBoundary
+              type={componentType}
+              isEditing
+              renderError={componentConfig.renderError}
+              fallbackRef={dragRef}
+            >
+              <MemoizeComponent
+                Component={Render}
+                componentProps={{
+                  ...transformedProps,
+                  puck: { ...transformedProps.puck, dragRef },
+                }}
+              />
+            </ComponentErrorBoundary>
           );
         }
 
@@ -265,10 +273,16 @@ const DropZoneChild = ({
                 }
               />
             ) : (
-              <MemoizeComponent
-                Component={Render}
-                componentProps={transformedProps}
-              />
+              <ComponentErrorBoundary
+                type={componentType}
+                isEditing
+                renderError={componentConfig?.renderError}
+              >
+                <MemoizeComponent
+                  Component={Render}
+                  componentProps={transformedProps}
+                />
+              </ComponentErrorBoundary>
             )}
           </div>
         );
@@ -572,15 +586,20 @@ const DropZoneRenderItem = ({
 
   return (
     <DropZoneProvider key={renderProps.id} value={nextContextValue}>
-      <Component.render
-        {...renderProps}
-        puck={{
-          ...renderProps.puck,
-          renderDropZone: DropZoneRenderPure,
-          index,
-          metadata: { ...metadata, ...Component.metadata },
-        }}
-      />
+      <ComponentErrorBoundary
+        type={item.type}
+        renderError={Component.renderError}
+      >
+        <Component.render
+          {...renderProps}
+          puck={{
+            ...renderProps.puck,
+            renderDropZone: DropZoneRenderPure,
+            index,
+            metadata: { ...metadata, ...Component.metadata },
+          }}
+        />
+      </ComponentErrorBoundary>
     </DropZoneProvider>
   );
 };
