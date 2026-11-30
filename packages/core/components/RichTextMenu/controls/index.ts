@@ -15,3 +15,4 @@ export * from "./Blockquote";
 export * from "./HorizontalRule";
 export * from "./HeadingSelect";
 export * from "./ListSelect";
+export * from "./Link";

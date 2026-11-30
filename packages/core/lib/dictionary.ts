@@ -54,6 +54,9 @@ export const defaultDictionary = {
   "field-richtext-underline": "Underline",
   "field-richtext-strikethrough": "Strikethrough",
   "field-richtext-blockquote": "Blockquote",
+  "field-richtext-link": "Link",
+  "field-richtext-link-prompt":
+    "Link URL (http, https, mailto, tel or relative)",
   "field-richtext-code-inline": "Inline code",
   "field-richtext-code-block": "Code block",
   "field-richtext-list-bullet": "Bullet list",

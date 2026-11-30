@@ -102,6 +102,10 @@ Wrap the text with `<code>`. Configured by the [`code`](/docs/editor/api-referen
 
 Mark the text as <em>italic</em>. Configured by the [`italic`](/docs/editor/api-reference/fields/richtext#options) option.
 
+### \<RichTextMenu.Link\>
+
+Add, edit or remove a link on the selected text by entering a URL. Only `http`, `https`, `mailto`, `tel` and relative URLs are accepted; others, such as `javascript:`, are rejected both when editing and when rendering. Included in the default menu. Configured by the [`link`](/docs/editor/api-reference/fields/richtext#options) option. Set `link: false` to remove the control and the link extension.
+
 ### \<RichTextMenu.ListSelect\>
 
 A select dropdown with all list options (`ul`, `ol`). Configured by the [`bulletList`](/docs/editor/api-reference/fields/richtext#options), [`orderedList`](/docs/editor/api-reference/fields/richtext#options) and [`listItem`](/docs/editor/api-reference/fields/richtext#options) options.

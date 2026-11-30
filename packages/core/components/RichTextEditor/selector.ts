@@ -34,6 +34,12 @@ export const defaultEditorState = (
     isStrike: editor.isActive("strike"),
     canStrike: !readOnly && canChain().toggleStrike?.().run(),
 
+    isLink: editor.isActive("link"),
+    canLink:
+      !readOnly &&
+      (editor.isActive("link") || !editor.state.selection.empty) &&
+      canChain().setLink?.({ href: "/" }).run(),
+
     isInlineCode: editor.isActive("code"),
     canInlineCode: !readOnly && canChain().toggleCode?.().run(),
 

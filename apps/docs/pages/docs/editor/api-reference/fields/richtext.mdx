@@ -186,6 +186,10 @@ const config = {
   <Puck.Preview />
 </ConfigPreview>
 
+#### Links
+
+The default menu includes a link control (`<RichTextMenu.Link>`). Link URLs are sanitized: only `http`, `https`, `mailto`, `tel` and relative URLs are allowed, in the editor and when rendering. A custom `link.isAllowedUri` can narrow this list but never widen it. Disable links entirely with `options: { link: false }`.
+
 #### Included extensions
 
 - [`Blockquote`](https://tiptap.dev/docs/editor/extensions/nodes/blockquote)
@@ -555,6 +559,8 @@ const config = {
 - `canOrderedList`
 - `isCodeBlock`
 - `canCodeBlock`
+- `isLink`
+- `canLink`
 - `isBlockquote`
 - `canBlockquote`
 - `canHorizontalRule`
