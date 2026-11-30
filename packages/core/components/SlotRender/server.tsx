@@ -26,11 +26,13 @@ export const SlotRenderPure = (props: SlotRenderProps) => (
 const Item = ({
   config,
   item,
+  index,
   metadata,
   fieldTransforms,
 }: {
   config: Config;
   item: ComponentData;
+  index: number;
   metadata: Metadata;
   fieldTransforms?: FieldTransforms;
 }) => {
@@ -55,6 +57,7 @@ const Item = ({
       {...props}
       puck={{
         ...props.puck,
+        index,
         metadata: metadata || {},
       }}
     />
@@ -85,7 +88,7 @@ export const SlotRender = forwardRef<HTMLDivElement, SlotRenderProps>(
 
     return (
       <El {...forwardableProps} className={className} style={style} ref={ref}>
-        {content.map((item) => {
+        {content.map((item, index) => {
           if (!config.components[item.type]) {
             return null;
           }
@@ -95,6 +98,7 @@ export const SlotRender = forwardRef<HTMLDivElement, SlotRenderProps>(
               key={item.props.id}
               config={config}
               item={item}
+              index={index}
               metadata={metadata}
               fieldTransforms={fieldTransforms}
             />

@@ -12,6 +12,11 @@ export type PuckContext = {
   ) => React.ReactNode;
   metadata: Metadata;
   isEditing: boolean;
+  /**
+   * The position of this component within its slot or DropZone. Undefined
+   * for the root and for components that aren't rendered inside a zone.
+   */
+  index?: number;
   dragRef: ((element: Element | null) => void) | null;
 };
 

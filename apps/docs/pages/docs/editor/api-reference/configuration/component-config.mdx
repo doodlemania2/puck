@@ -63,6 +63,7 @@ const config = {
 | ---------------------------------------------------------------------- | ------------- | -------- |
 | [`id`](#id)                                                            | `button-1234` | String   |
 | [`puck.dragRef`](#puckdragref)                                         | `null`        | Function |
+| [`puck.index`](#puckindex)                                             | `0`           | Number   |
 | [`puck.isEditing`](#puckisediting)                                     | `false`       | Boolean  |
 | [`puck.metadata`](/docs/editor/api-reference/components/puck#metadata) | `{}`          | Object   |
 | [`puck.renderDropZone`](#puckrenderdropzone)                           | `() => {}`    | Function |
@@ -84,6 +85,20 @@ const config = {
       render: ({ puck: { dragRef } }) => {
         return <div ref={dragRef}>Hello, world</div>;
       },
+    },
+  },
+};
+```
+
+##### `puck.index`
+
+The position of this component within the [slot](/docs/editor/api-reference/fields/slot) or DropZone it is rendered in, starting at `0`. It is `undefined` for the root and for components that aren't rendered inside a zone.
+
+```tsx {4} copy
+const config = {
+  components: {
+    Example: {
+      render: ({ puck }) => <div>Item {puck.index}</div>,
     },
   },
 };

@@ -164,9 +164,10 @@ const DropZoneChild = ({
       renderDropZone: DropZoneEditPure,
       isEditing: true,
       dragRef: null,
+      index,
       metadata: { ...metadata, ...componentConfig?.metadata },
     }),
-    [metadata, componentConfig?.metadata]
+    [metadata, componentConfig?.metadata, index]
   );
 
   const overrides = useAppStore((s) => s.overrides);
@@ -535,11 +536,13 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
 const DropZoneRenderItem = ({
   config,
   item,
+  index,
   metadata,
   fieldTransforms,
 }: {
   config: Config;
   item: ComponentData;
+  index: number;
   metadata: Metadata;
   fieldTransforms?: FieldTransforms;
 }) => {
@@ -574,6 +577,7 @@ const DropZoneRenderItem = ({
         puck={{
           ...renderProps.puck,
           renderDropZone: DropZoneRenderPure,
+          index,
           metadata: { ...metadata, ...Component.metadata },
         }}
       />
@@ -620,7 +624,7 @@ const DropZoneRender = forwardRef<HTMLDivElement, DropZoneProps>(
     }
     return (
       <El {...forwardableProps} className={className} style={style} ref={ref}>
-        {content.map((item) => {
+        {content.map((item, index) => {
           const Component = config.components[item.type];
           if (Component) {
             return (
@@ -628,6 +632,7 @@ const DropZoneRender = forwardRef<HTMLDivElement, DropZoneProps>(
                 key={item.props.id}
                 config={config}
                 item={item}
+                index={index}
                 metadata={metadata}
                 fieldTransforms={fieldTransforms}
               />
