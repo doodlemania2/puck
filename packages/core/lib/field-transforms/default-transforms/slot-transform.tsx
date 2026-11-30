@@ -27,6 +27,51 @@ export const getSlotTransform = (
   },
 });
 
+type SlotTransformParams = Parameters<SlotTransform["slot"]>[0];
+type RenderSlot = (dzProps: DropZoneProps & { content: Content }) => ReactNode;
+
+export type SlotComponentCache = Map<
+  string,
+  { Slot: SlotComponent; params: SlotTransformParams; render: RenderSlot }
+>;
+
+/**
+ * Like getSlotTransform, but hands back the same slot component for the same
+ * prop path on every call. React compares component types to decide whether to
+ * remount, so a fresh component per render would reset all state beneath it.
+ * The cached component reads the latest content and renderer on each render.
+ */
+export const getCachedSlotTransform = (
+  cache: SlotComponentCache,
+  render: RenderSlot
+): SlotTransform => ({
+  slot: (params) => {
+    let entry = cache.get(params.propPath);
+
+    if (!entry) {
+      const created = { params, render } as NonNullable<typeof entry>;
+      created.Slot = ((dzProps: DropZoneProps) => {
+        const { value: content, propName, field } = created.params;
+
+        return created.render({
+          allow: field?.type === "slot" ? field.allow : [],
+          disallow: field?.type === "slot" ? field.disallow : [],
+          ...dzProps,
+          zone: propName,
+          content,
+        });
+      }) as SlotComponent;
+      cache.set(params.propPath, created);
+      entry = created;
+    }
+
+    entry.params = params;
+    entry.render = render;
+
+    return entry.Slot;
+  },
+});
+
 export const getEditorSlotTransform = (
   renderSlotEdit: (props: DropZoneProps) => ReactNode,
   renderSlotReadOnly: (props: DropZoneProps) => ReactNode

@@ -1,5 +1,5 @@
 // This file should avoid importing any non RSC friendly code (state, effects, context, etc.), as it is used in both RSC and CSR contexts.
-import { ReactNode } from "react";
+import { ReactNode, useRef } from "react";
 
 import {
   ComponentData,
@@ -11,7 +11,10 @@ import {
 import { DropZoneProps } from "../../../components/DropZone/types";
 
 import { useFieldTransforms } from "../../field-transforms/use-field-transforms";
-import { getSlotTransform } from "../../field-transforms/default-transforms/slot-transform";
+import {
+  getCachedSlotTransform,
+  SlotComponentCache,
+} from "../../field-transforms/default-transforms/slot-transform";
 import { useRichtextProps } from "../../../components/RichTextEditor/lib/use-richtext-props";
 
 const EMPTY_FIELD_CONFIG = {} as const;
@@ -34,11 +37,17 @@ function useRenderProps<
   renderSlot: (dzProps: DropZoneProps & { content: Content }) => ReactNode,
   fieldTransforms?: FieldTransforms
 ): T["props"] {
+  // Keep slot component identity stable across renders so slot content is not remounted
+  const slotCache = useRef<SlotComponentCache>(new Map());
+
   // Apply all transforms
   const transformedProps: T["props"] = useFieldTransforms(
     config,
     component as ComponentData,
-    { ...getSlotTransform(renderSlot), ...fieldTransforms },
+    {
+      ...getCachedSlotTransform(slotCache.current, renderSlot),
+      ...fieldTransforms,
+    },
     undefined,
     true
   );
