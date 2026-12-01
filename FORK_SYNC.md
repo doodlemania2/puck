@@ -25,8 +25,9 @@ Synced to: upstream v0.24.2
 - Consumers install it with an alias, so import paths do not change:
   `"@puckeditor/core": "npm:@doodlemania/puck@^0.24.2"`
 - Release: tag `vX.Y.Z` on `doodle`. A manual run of the workflow is a dry run.
-- Secret: the workflow reads the GitHub Actions secret `NPM_TOKEN` (an npm automation token for the
-  `@doodlemania` scope). The value is also in OpenBao. Never put it in a file.
+- Auth: npm Trusted Publishing, no token. npm trusts GitHub Actions in `doodlemania2/puck`, workflow
+  `publish.yml`, no environment. The job needs `id-token: write` and npm 11.5.1 or later, and publishes with
+  `npm publish` (pnpm packs the tarball first). There is no `NPM_TOKEN` secret.
 - Pre-release policy: a tag with a hyphen, such as `v0.25.0-doodle.1`, publishes under the `next`
   dist-tag. `latest` moves only on a plain `vX.Y.Z` tag. Consumers pin the exact version.
 - Sync: the `Sync upstream` workflow runs each Monday. It opens a pull request that merges the latest

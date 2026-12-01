@@ -5,12 +5,12 @@ name: Publish
 # the name changes inside this job only and is never committed.
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write # npm provenance / trusted publishing
+  id-token: write # npm trusted publishing (OIDC) and provenance; no NPM_TOKEN is used
 
 jobs:
   publish:
@@ -28,14 +28,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build
+      - name: Check npm supports trusted publishing (needs 11.5.1 or later)
+        run: |
+          npm --version
+          [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -1)" = 11.5.1 ] || { echo "npm too old for trusted publishing"; exit 1; }
       - name: Rename and publish packages/core
         working-directory: packages/core
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
           # A tag with a hyphen (v0.24.0-doodle.1) is a pre-release. It goes to the "next" dist-tag.
           case "$REF_NAME" in *-*) TAG_ARG='--tag next' ;; *) TAG_ARG='' ;; esac
-          pnpm publish --access public --provenance --no-git-checks $TAG_ARG $DRY
+          # pnpm pack resolves workspace: references; npm publish does the OIDC token exchange.
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP"/doodlemania-puck-*.tgz --access public --provenance $TAG_ARG $DRY
