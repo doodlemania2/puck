@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import * as React from "react";
 import { Config, Data } from "../../../types";
 import "@testing-library/jest-dom";
@@ -269,6 +276,100 @@ describe("Puck - richtext programmatic updates", () => {
       expect(screen.getByText("Plain text value")).toBeInTheDocument();
     });
   });
+
+  it("keeps inline richtext editable while its component is resolving", async () => {
+    let resolveUpdatedData: (() => void) | undefined;
+    const resolveData = jest.fn(
+      async ({ props }: { props: { body: string } }) => {
+        if (props.body.includes("updated")) {
+          await new Promise<void>((resolve) => {
+            resolveUpdatedData = resolve;
+          });
+        }
+
+        return { props };
+      }
+    );
+
+    const config: Config = {
+      components: {
+        RichTextBlock: {
+          fields: {
+            body: { type: "richtext", contentEditable: true },
+          },
+          resolveData,
+          render: ({ body }) => <div>{body}</div>,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "RichTextBlock",
+          props: { id: "block-1", body: "<p>Hello world</p>" },
+        },
+      ],
+    };
+
+    render(<Puck config={config} data={data} iframe={{ enabled: false }} />);
+    await flush();
+
+    const { appStore } = getInternal();
+
+    const editorElement = await waitFor(() => {
+      const element = document.querySelector('[contenteditable="true"]');
+
+      expect(element).toBeInTheDocument();
+      return element as HTMLElement;
+    });
+
+    fireEvent.focus(editorElement);
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.inlineComponentId).toBe(
+        "block-1"
+      );
+    });
+
+    act(() => {
+      const editor = appStore.getState().currentRichText?.editor;
+
+      editor?.commands.insertContent(" updated");
+    });
+
+    await waitFor(() => {
+      expect(resolveUpdatedData).toBeDefined();
+      expect(
+        appStore.getState().componentState["block-1"]?.loadingCount
+      ).toBeGreaterThan(0);
+    });
+
+    // While the real resolver is pending, the inline editor must not be
+    // replaced with the read-only rich text renderer.
+    expect(document.querySelector('[contenteditable="true"]')).toBe(
+      editorElement
+    );
+
+    act(() => {
+      resolveUpdatedData?.();
+    });
+
+    await waitFor(() => {
+      expect(
+        appStore.getState().componentState["block-1"]?.loadingCount ?? 0
+      ).toBe(0);
+      expect(editorElement.textContent).toContain("updated");
+    });
+
+    // A remounted editor used to restart resolution after each completion.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+
+    expect(resolveData).toHaveBeenCalledTimes(2);
+  });
 });
 
 // <Activity> is only available in React 19.2+
@@ -371,5 +472,353 @@ describeIfActivity("Puck - richtext inside <Activity>", () => {
     } finally {
       window.removeEventListener("error", onError);
     }
+  });
+});
+
+describe("Puck - inline richtext keyboard undo", () => {
+  const originalGetClientRects = Range.prototype.getClientRects;
+  const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+
+  beforeAll(() => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterAll(() => {
+    Range.prototype.getClientRects = originalGetClientRects;
+    Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("syncs subsequent edits after Ctrl+Z undo while inline richtext keeps focus", async () => {
+    const onChange = jest.fn();
+    const config: Config = {
+      components: {
+        Text: {
+          fields: {
+            content: { type: "richtext", contentEditable: true },
+          },
+          render: ({ content }) => <div>{content}</div>,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: { id: "text-1", content: "<p>START</p>" },
+        },
+      ],
+    };
+
+    const { container } = render(
+      <Puck
+        config={config}
+        data={data}
+        onChange={onChange}
+        iframe={{ enabled: false }}
+      />
+    );
+    await flush();
+
+    let pm!: HTMLElement;
+    await waitFor(() => {
+      const el = container.querySelector<HTMLElement>(".ProseMirror");
+      expect(el).not.toBeNull();
+      pm = el!;
+    });
+
+    const { appStore } = getInternal();
+
+    // Select component so inline richtext focus & editor registration take effect
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+      expect(appStore.getState().state.ui.field.focus).toBe("content::inline");
+    });
+
+    const rteEditor = appStore.getState().currentRichText!.editor;
+
+    // 1. Edit ALPHA -> BRAVO with pauses long enough for debounce + history recording
+    act(() => {
+      rteEditor.commands.insertContent(" ALPHA");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    act(() => {
+      rteEditor.commands.insertContent(" BRAVO");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "BRAVO"
+    );
+
+    // 2. Press Ctrl+Z while ProseMirror keeps DOM focus
+    act(() => {
+      fireEvent.keyDown(pm, {
+        code: "ControlLeft",
+        key: "Control",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyDown(pm, {
+        code: "KeyZ",
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyUp(pm, {
+        code: "KeyZ",
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyUp(pm, {
+        code: "ControlLeft",
+        key: "Control",
+        bubbles: true,
+      });
+    });
+    await flush();
+
+    await waitFor(() => {
+      const content = appStore.getState().state.data.content[0].props.content;
+      expect(content).toContain("ALPHA");
+      expect(content).not.toContain("BRAVO");
+    });
+    expect(appStore.getState().state.ui.field.focus).toBeNull();
+
+    // 3. Type CHARLIE without blurring/re-selecting -> must propagate to Puck data & onChange
+    onChange.mockClear();
+    act(() => {
+      rteEditor.commands.insertContent(" CHARLIE");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    expect(appStore.getState().state.ui.field.focus).toBe("content::inline");
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "CHARLIE"
+    );
+    expect(
+      onChange.mock.calls.some(([nextData]: [Data]) =>
+        String(nextData.content[0]?.props?.content).includes("CHARLIE")
+      )
+    ).toBe(true);
+  });
+});
+
+describe("Puck - richtext sync races", () => {
+  const originalGetClientRects = Range.prototype.getClientRects;
+  const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+
+  beforeAll(() => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterAll(() => {
+    Range.prototype.getClientRects = originalGetClientRects;
+    Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("applies an external change that arrives during the inline pending window", async () => {
+    const config: Config = {
+      components: {
+        Text: {
+          fields: {
+            content: { type: "richtext", contentEditable: true },
+          },
+          render: ({ content }) => <div>{content}</div>,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        { type: "Text", props: { id: "text-1", content: "<p>START</p>" } },
+      ],
+    };
+
+    const { container } = render(
+      <Puck config={config} data={data} iframe={{ enabled: false }} />
+    );
+    await flush();
+
+    let pm!: HTMLElement;
+    await waitFor(() => {
+      const el = container.querySelector<HTMLElement>(".ProseMirror");
+      expect(el).not.toBeNull();
+      pm = el!;
+    });
+
+    const { appStore } = getInternal();
+
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+    });
+
+    const rteEditor = appStore.getState().currentRichText!.editor;
+
+    // Inline keystroke opens the pending window
+    act(() => {
+      rteEditor.commands.insertContent(" typed");
+    });
+
+    // Let the 50ms debounce flush, then a sidebar edit lands inside the 200ms window
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    act(() => {
+      dispatchReplace(appStore, "text-1", {
+        type: "Text",
+        props: { id: "text-1", content: "<p>FROM SIDEBAR</p>" },
+      });
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(pm.textContent).toContain("FROM SIDEBAR");
+    expect(pm.textContent).not.toContain("typed");
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "FROM SIDEBAR"
+    );
+  });
+
+  it("does not drop items added to an array after editing a richtext inside it", async () => {
+    const config: Config = {
+      components: {
+        List: {
+          fields: {
+            items: {
+              type: "array",
+              arrayFields: {
+                body: { type: "richtext", contentEditable: false },
+              },
+              defaultItemProps: { body: "<p>new</p>" },
+            },
+          },
+          defaultProps: { items: [{ body: "<p>one</p>" }] },
+          render: () => <div />,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "List",
+          props: { id: "list-1", items: [{ body: "<p>one</p>" }] },
+        },
+      ],
+    };
+
+    const { container } = render(
+      <Puck config={config} data={data} iframe={{ enabled: false }} />
+    );
+    await flush();
+
+    const { appStore } = getInternal();
+
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    // Expand the first array item
+    const summary = await screen.findByText(/Item #0/);
+
+    act(() => {
+      fireEvent.click(summary);
+    });
+    await flush();
+
+    const pm = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>("fieldset .ProseMirror");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+    });
+
+    act(() => {
+      appStore.getState().currentRichText!.editor.commands.insertContent("X");
+    });
+
+    const addButton = container
+      .querySelector<HTMLElement>("svg.lucide-plus")!
+      .closest("button")!;
+
+    act(() => {
+      fireEvent.click(addButton);
+    });
+    await flush();
+    act(() => {
+      fireEvent.click(addButton);
+    });
+    await flush();
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(appStore.getState().state.data.content[0].props.items).toHaveLength(
+      3
+    );
   });
 });

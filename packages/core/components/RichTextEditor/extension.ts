@@ -38,6 +38,7 @@ import { Text } from "@tiptap/extension-text";
 import TextAlign, { TextAlignOptions } from "@tiptap/extension-text-align";
 import type { UnderlineOptions } from "@tiptap/extension-underline";
 import { Underline } from "@tiptap/extension-underline";
+import { ALLOWED_LINK_PROTOCOLS, isSafeUri } from "./lib/sanitize-uri";
 
 export interface PuckRichTextOptions {
   /**
@@ -231,7 +232,20 @@ export const PuckRichText = Extension.create<PuckRichTextOptions>({
     }
 
     if (options.link !== false) {
-      extensions.push(Link.configure(options?.link));
+      const userLink = options.link ?? {};
+      const userIsAllowedUri = userLink.isAllowedUri;
+
+      extensions.push(
+        Link.configure({
+          openOnClick: false,
+          protocols: ALLOWED_LINK_PROTOCOLS,
+          ...userLink,
+          // A custom isAllowedUri can narrow the allowed URLs, never widen them
+          isAllowedUri: (url, ctx) =>
+            isSafeUri(url) &&
+            (userIsAllowedUri ? userIsAllowedUri(url, ctx) : true),
+        })
+      );
     }
 
     if (options.paragraph !== false) {

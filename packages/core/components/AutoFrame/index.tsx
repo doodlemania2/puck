@@ -12,6 +12,7 @@ import {
   isPuckStyleElement,
   useInjectIframeCss,
 } from "../../lib/use-inject-css";
+import { useAppStore } from "../../store";
 
 const styleSelector = 'style, link[rel="stylesheet"]';
 const mirroredStyleAttribute = "data-puck-style-mirror";
@@ -90,7 +91,9 @@ const CopyHostStyles = ({
 }) => {
   const { document: doc, window: win } = useFrame();
 
-  useInjectIframeCss(doc);
+  const nonce = useAppStore((s) => s.nonce);
+
+  useInjectIframeCss(doc, nonce);
 
   useEffect(() => {
     if (!win || !doc) {
@@ -162,6 +165,12 @@ const CopyHostStyles = ({
       }
 
       mirror.setAttribute(mirroredStyleAttribute, "true");
+
+      // A cloned element never carries its nonce (browsers hide it from the
+      // DOM), so always re-apply the configured one.
+      if (nonce) {
+        mirror.setAttribute("nonce", nonce);
+      }
 
       return mirror;
     };

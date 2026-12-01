@@ -36,6 +36,7 @@ const CONSUMED_PROP_KEYS: Record<ConsumedPropKey, true> = {
   config: true,
   metadata: true,
   fieldTransforms: true,
+  ItemWrapper: true,
 };
 
 const NON_FORWARDABLE_PROP_KEYS: Record<NonForwardableKey, true> = {

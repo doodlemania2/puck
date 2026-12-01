@@ -1,6 +1,6 @@
 import { useEditor } from "@tiptap/react";
 import type { Extensions, JSONContent, Editor } from "@tiptap/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { UiState } from "../../../types";
 import { useAppStoreApi } from "../../../store";
@@ -32,7 +32,14 @@ export function useSyncedEditor({
   const syncingRef = useRef(false);
   const lastSyncedRef = useRef("");
   const editTimer = useRef<NodeJS.Timeout>(null);
-  const isPending = !!editTimer.current;
+  // Bumped when the pending window closes, so external content that arrived
+  // during the window is applied by the sync effect below
+  const [pendingTick, setPendingTick] = useState(0);
+
+  // Read the latest onChange through a ref. Parents (e.g. array fields) pass a
+  // new callback each render, which must not re-send the last debounced value
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const resetTimer = (clearOn: string) => {
     if (editTimer.current) {
@@ -42,6 +49,7 @@ export function useSyncedEditor({
     editTimer.current = setTimeout(() => {
       if (lastSyncedRef.current === clearOn) {
         editTimer.current = null;
+        setPendingTick((tick) => tick + 1);
       }
     }, 200);
   };
@@ -55,11 +63,18 @@ export function useSyncedEditor({
     immediatelyRender: false,
     parseOptions: { preserveWhitespace: "full" },
     onUpdate: ({ editor }) => {
-      const isFocused = appStoreApi.getState().state.ui.field.focus === name;
+      const storeFocused = appStoreApi.getState().state.ui.field.focus === name;
+      const isFocused = storeFocused || editor.isFocused;
 
       // This can trigger during undo/redo history loads
       if (syncingRef.current || !isFocused) {
         return;
+      }
+
+      // Restore store focus state if history undo/redo cleared ui.field.focus
+      // while DOM focus remained inside this editor.
+      if (!storeFocused && editor.isFocused) {
+        onFocusChange?.(editor);
       }
 
       const html = editor.getHTML();
@@ -91,14 +106,14 @@ export function useSyncedEditor({
     if (debouncedState) {
       const { ui } = appStoreApi.getState().state;
 
-      onChange(debouncedState.html, {
+      onChangeRef.current(debouncedState.html, {
         field: {
           ...ui.field,
           metadata: { from: debouncedState.from, to: debouncedState.to },
         },
       });
     }
-  }, [editor, debouncedState, onChange, appStoreApi, name]);
+  }, [debouncedState, appStoreApi]);
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -111,7 +126,7 @@ export function useSyncedEditor({
     if (!editor || editor.isDestroyed) return;
 
     // If the editor currently has pending changes, don't stomp what the user is typing
-    if (isPending) {
+    if (editTimer.current) {
       return;
     }
 
@@ -134,7 +149,7 @@ export function useSyncedEditor({
     }
 
     syncingRef.current = false;
-  }, [content, editor, appStoreApi]);
+  }, [content, editor, appStoreApi, pendingTick]);
 
   return editor;
 }

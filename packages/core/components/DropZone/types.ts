@@ -50,7 +50,8 @@ export type ConsumedPropKey =
   | "content"
   | "config"
   | "metadata"
-  | "fieldTransforms";
+  | "fieldTransforms"
+  | "ItemWrapper";
 
 /**
  * Additional props forwarded to the element or component provided via `as`,

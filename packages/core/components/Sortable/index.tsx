@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { PointerActivationConstraints } from "@dnd-kit/dom";
 
 import { useSensors } from "../../lib/dnd/use-sensors";
+import { useStyleInjectorPlugins } from "../../lib/dnd/use-style-injector-plugins";
 import { createDynamicCollisionDetector } from "../../lib/dnd/collision/dynamic";
 
 import {
@@ -27,8 +28,11 @@ export const SortableProvider = ({
     mouse: [new PointerActivationConstraints.Distance({ value: 5 })],
   });
 
+  const plugins = useStyleInjectorPlugins();
+
   return (
     <DragDropProvider
+      plugins={plugins}
       sensors={sensors}
       onDragStart={(event) =>
         onDragStart(event.operation.source?.id.toString() ?? "")

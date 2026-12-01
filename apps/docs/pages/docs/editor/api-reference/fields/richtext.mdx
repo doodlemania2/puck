@@ -46,6 +46,7 @@ const config = {
 | [`type`](#type)                                | `type: "richtext"`                         | "richtext"       | Required |
 | [`contentEditable`](#contenteditable)          | `contentEditable: false`                   | Boolean          | -        |
 | [`initialHeight`](#initialheight)              | `initialHeight: 312`                       | Number \| String | -        |
+| [`placeholder`](#placeholder)                  | `placeholder: "Write something"`           | String           | -        |
 | [`options`](#options)                          | `options: { bold: false }`                 | Object           | -        |
 | [`renderMenu()`](#rendermenuprops)             | `renderMenu: () => <RichTextMenu />`       | Function         | -        |
 | [`renderInlineMenu()`](#renderinlinemenuprops) | `renderInlineMenu: () => <RichTextMenu />` | Function         | -        |
@@ -138,6 +139,26 @@ const config = {
   [`contentEditable`](#contenteditable).
 </Callout>
 
+### `placeholder`
+
+Show a hint while the field is empty. Works in the field panel and with [`contentEditable`](#contenteditable). The placeholder is drawn with CSS and is never saved to the content or output by the render.
+
+```tsx {7} copy showLineNumbers
+const config = {
+  components: {
+    Example: {
+      fields: {
+        description: {
+          type: "richtext",
+          placeholder: "Write something",
+        },
+      },
+      // ...
+    },
+  },
+};
+```
+
 ### `options`
 
 The Rich Text field is built with [Tiptap](https://tiptap.dev). Configure Puck's [included Tiptap extensions](#included-extensions) to modify editing behaviour.
@@ -185,6 +206,10 @@ const config = {
 >
   <Puck.Preview />
 </ConfigPreview>
+
+#### Links
+
+The default menu includes a link control (`<RichTextMenu.Link>`). Link URLs are sanitized: only `http`, `https`, `mailto`, `tel` and relative URLs are allowed, in the editor and when rendering. A custom `link.isAllowedUri` can narrow this list but never widen it. Disable links entirely with `options: { link: false }`.
 
 #### Included extensions
 
@@ -555,6 +580,8 @@ const config = {
 - `canOrderedList`
 - `isCodeBlock`
 - `canCodeBlock`
+- `isLink`
+- `canLink`
 - `isBlockquote`
 - `canBlockquote`
 - `canHorizontalRule`

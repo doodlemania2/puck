@@ -2,8 +2,31 @@
 
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../../store";
-import { SlotRenderPure } from "./server";
+import { forwardRef } from "react";
+import {
+  SlotRender as ServerSlotRender,
+  SlotRenderPure as ServerSlotRenderPure,
+} from "./server";
+import { ComponentErrorBoundary } from "../ComponentErrorBoundary";
 export * from "./server";
+
+type SlotRenderProps = React.ComponentProps<typeof ServerSlotRender>;
+
+// Client entry points isolate render errors per component. The server
+// variants stay free of client-only code so they remain RSC compatible.
+const ItemWrapper = (
+  props: React.ComponentProps<typeof ComponentErrorBoundary>
+) => <ComponentErrorBoundary {...props} isEditing={false} />;
+
+export const SlotRender = forwardRef<HTMLDivElement, SlotRenderProps>(
+  function ClientSlotRender(props, ref) {
+    return <ServerSlotRender ItemWrapper={ItemWrapper} {...props} ref={ref} />;
+  }
+);
+
+export const SlotRenderPure = (props: SlotRenderProps) => (
+  <ServerSlotRenderPure ItemWrapper={ItemWrapper} {...props} />
+);
 
 export const ContextSlotRender = ({
   componentId,

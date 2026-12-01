@@ -51,3 +51,31 @@ Dropped after merging v0.24.2 (Derek, 2026-11-30); re-apply on every sync:
 - `AGENTS.package.md` and the build/pack steps that ship `CLAUDE.md` / `AGENTS.md` in the package.
 
 Kept on purpose: the `@puckeditor/core` CLI bin, and the Inter font from `cdn.puck.run`.
+
+## Upstream PRs and fork-only changes carried (2026-11-30)
+
+Drop each row once upstream releases it; the sync PR will then conflict or no-op on those files.
+
+| Change                                                  | Upstream ref     | Status                                    |
+| ------------------------------------------------------- | ---------------- | ----------------------------------------- |
+| Inline richtext keeps syncing after Cmd/Ctrl+Z          | puck#1939        | open PR, applied as-is                    |
+| Inline richtext stable while resolving                  | puck#1876        | open PR, applied as-is                    |
+| Nested slot identity kept when editing siblings         | puck#1937        | open PR, applied as-is                    |
+| Slots named like a metadata key                         | puck#1919        | open PR, applied as-is                    |
+| Initial history keeps loaded data on viewport select    | puck#1864        | open PR, applied as-is                    |
+| Array/object focus while a subfield is focused          | puck#1872        | open PR, applied as-is                    |
+| Fields panel rendered once                              | puck#1875        | open PR, applied as-is                    |
+| Action bars mount on selection                          | puck#1936        | open PR, applied as-is                    |
+| Nested change tracking for component props              | puck#1833        | open PR, applied as-is                    |
+| `AutoField` respects a provided `id`                    | puck#1839        | open PR, re-implemented by hand (trimmed) |
+| Slot content stays mounted across `<Render>` re-renders | puck#1885, #1773 | fork fix                                  |
+| Richtext edit races (onChange identity, 200 ms window)  | puck#1849, #1895 | fork fix                                  |
+| `nonce` prop for injected styles                        | puck#1906        | fork feature                              |
+| Accessible names for icon-only controls                 | puck#1807        | fork fix                                  |
+| Richtext link control, sanitized                        | puck#1453        | fork feature                              |
+| Richtext `placeholder`                                  | puck#1893        | fork feature                              |
+| `puck.index` for slot items                             | puck#1292        | fork feature                              |
+| Component error boundary (client paths only)            | puck#1211        | fork feature                              |
+| Grid recipe (`docs/grid-component-notes.md`)            | puck#843         | docs only                                 |
+
+Not done: puck#1328 (a multi-select `checkbox` field already exists). Rejected for now: puck#988, #1139, #1812, #1826.

@@ -55,6 +55,7 @@ import useRenderProps from "../../lib/props/render/use-render-props";
 import { MemoizeComponent } from "../MemoizeComponent";
 import { VirtualizedDropZone } from "./VirtualizedDropZone";
 import { LinePlaceholder } from "./LinePlaceholder";
+import { ComponentErrorBoundary } from "../ComponentErrorBoundary";
 
 const getClassName = getClassNameFactory("DropZone", styles);
 
@@ -164,9 +165,10 @@ const DropZoneChild = ({
       renderDropZone: DropZoneEditPure,
       isEditing: true,
       dragRef: null,
+      index,
       metadata: { ...metadata, ...componentConfig?.metadata },
     }),
-    [metadata, componentConfig?.metadata]
+    [metadata, componentConfig?.metadata, index]
   );
 
   const overrides = useAppStore((s) => s.overrides);
@@ -188,10 +190,8 @@ const DropZoneChild = ({
     () => ({
       ...componentConfig?.defaultProps,
       ...item?.props,
-      puck: puckProps,
-      editMode: true, // DEPRECATED
     }),
-    [componentConfig?.defaultProps, item?.props, puckProps]
+    [componentConfig?.defaultProps, item?.props]
   );
 
   const defaultedNode = useMemo(
@@ -199,7 +199,18 @@ const DropZoneChild = ({
     [item?.type, nodeType, defaultsProps]
   );
 
-  const transformedProps = useEditorProps({ component: defaultedNode });
+  const mappedProps = useEditorProps({ component: defaultedNode });
+
+  // Attach `puck` after field mapping, so metadata isn't walked as if it were
+  // the component's own fields (matches the <Render> path)
+  const transformedProps = useMemo(
+    () => ({
+      ...mappedProps,
+      puck: puckProps,
+      editMode: true, // DEPRECATED
+    }),
+    [mappedProps, puckProps]
+  );
 
   if (!item) return;
 
@@ -234,13 +245,20 @@ const DropZoneChild = ({
       {(dragRef) => {
         if (componentConfig?.inline && !isInserting) {
           return (
-            <MemoizeComponent
-              Component={Render}
-              componentProps={{
-                ...transformedProps,
-                puck: { ...transformedProps.puck, dragRef },
-              }}
-            />
+            <ComponentErrorBoundary
+              type={componentType}
+              isEditing
+              renderError={componentConfig.renderError}
+              fallbackRef={dragRef}
+            >
+              <MemoizeComponent
+                Component={Render}
+                componentProps={{
+                  ...transformedProps,
+                  puck: { ...transformedProps.puck, dragRef },
+                }}
+              />
+            </ComponentErrorBoundary>
           );
         }
 
@@ -255,10 +273,16 @@ const DropZoneChild = ({
                 }
               />
             ) : (
-              <MemoizeComponent
-                Component={Render}
-                componentProps={transformedProps}
-              />
+              <ComponentErrorBoundary
+                type={componentType}
+                isEditing
+                renderError={componentConfig?.renderError}
+              >
+                <MemoizeComponent
+                  Component={Render}
+                  componentProps={transformedProps}
+                />
+              </ComponentErrorBoundary>
             )}
           </div>
         );
@@ -526,11 +550,13 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
 const DropZoneRenderItem = ({
   config,
   item,
+  index,
   metadata,
   fieldTransforms,
 }: {
   config: Config;
   item: ComponentData;
+  index: number;
   metadata: Metadata;
   fieldTransforms?: FieldTransforms;
 }) => {
@@ -560,14 +586,20 @@ const DropZoneRenderItem = ({
 
   return (
     <DropZoneProvider key={renderProps.id} value={nextContextValue}>
-      <Component.render
-        {...renderProps}
-        puck={{
-          ...renderProps.puck,
-          renderDropZone: DropZoneRenderPure,
-          metadata: { ...metadata, ...Component.metadata },
-        }}
-      />
+      <ComponentErrorBoundary
+        type={item.type}
+        renderError={Component.renderError}
+      >
+        <Component.render
+          {...renderProps}
+          puck={{
+            ...renderProps.puck,
+            renderDropZone: DropZoneRenderPure,
+            index,
+            metadata: { ...metadata, ...Component.metadata },
+          }}
+        />
+      </ComponentErrorBoundary>
     </DropZoneProvider>
   );
 };
@@ -611,7 +643,7 @@ const DropZoneRender = forwardRef<HTMLDivElement, DropZoneProps>(
     }
     return (
       <El {...forwardableProps} className={className} style={style} ref={ref}>
-        {content.map((item) => {
+        {content.map((item, index) => {
           const Component = config.components[item.type];
           if (Component) {
             return (
@@ -619,6 +651,7 @@ const DropZoneRender = forwardRef<HTMLDivElement, DropZoneProps>(
                 key={item.props.id}
                 config={config}
                 item={item}
+                index={index}
                 metadata={metadata}
                 fieldTransforms={fieldTransforms}
               />

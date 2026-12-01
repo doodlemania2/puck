@@ -6,6 +6,7 @@ import { useSensors } from "../../../../lib/dnd/use-sensors";
 
 import { useAppStore, useAppStoreApi } from "../../../../store";
 import { ZoneStoreContext } from "../../../DropZone/context";
+import { useStyleInjectorPlugins } from "../../../../lib/dnd/use-style-injector-plugins";
 
 import {
   onOutlineBeforeDragStart,
@@ -33,6 +34,8 @@ export const OutlineDndProvider = ({ children }: PropsWithChildren) => {
 
   // Rows act as their own drag handles, so mouse presses need a movement
   // threshold to tell clicks and drags apart
+  const plugins = useStyleInjectorPlugins();
+
   const sensors = useSensors({
     mouse: [new PointerActivationConstraints.Distance({ value: 5 })],
   });
@@ -50,6 +53,7 @@ export const OutlineDndProvider = ({ children }: PropsWithChildren) => {
   return (
     <OutlineDndStoreContext.Provider value={outlineDndStore}>
       <DragDropProvider
+        plugins={plugins}
         sensors={disableOutlineDrag ? NO_SENSORS : sensors}
         onBeforeDragStart={(event) => {
           onOutlineBeforeDragStart(event, dragContext);

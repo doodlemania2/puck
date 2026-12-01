@@ -29,6 +29,7 @@ type DropZoneRenderProps = {
 
 type DropZoneRenderItemProps = {
   item: Data["content"][number];
+  index: number;
   data: Data;
   config: Config;
   metadata: Metadata;
@@ -37,6 +38,7 @@ type DropZoneRenderItemProps = {
 
 function DropZoneRenderItem({
   item,
+  index,
   data,
   config,
   metadata,
@@ -60,6 +62,7 @@ function DropZoneRenderItem({
       metadata,
       dragRef: null,
       isEditing: false,
+      index,
     },
   };
 
@@ -107,11 +110,12 @@ export function DropZoneRender({
 
   return (
     <>
-      {content.map((item) => {
+      {content.map((item, index) => {
         return (
           <DropZoneRenderItem
             key={item.props.id}
             item={item}
+            index={index}
             data={data}
             config={config}
             metadata={metadata}

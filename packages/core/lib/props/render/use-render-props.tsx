@@ -11,10 +11,29 @@ import {
 import { DropZoneProps } from "../../../components/DropZone/types";
 
 import { useFieldTransforms } from "../../field-transforms/use-field-transforms";
-import { getSlotTransform } from "../../field-transforms/default-transforms/slot-transform";
+import {
+  getCachedSlotTransform,
+  SlotComponentCache,
+} from "../../field-transforms/default-transforms/slot-transform";
 import { useRichtextProps } from "../../../components/RichTextEditor/lib/use-richtext-props";
 
 const EMPTY_FIELD_CONFIG = {} as const;
+
+// Slot component caches, keyed by the item's data object. A WeakMap rather than
+// a hook, because this file is shared with RSC, where hooks like useRef are not
+// available. Entries are collected along with the data object.
+const slotCaches = new WeakMap<object, SlotComponentCache>();
+
+const getSlotCache = (key: object): SlotComponentCache => {
+  let cache = slotCaches.get(key);
+
+  if (!cache) {
+    cache = new Map();
+    slotCaches.set(key, cache);
+  }
+
+  return cache;
+};
 
 /**
  * Returns the transformed props for a component to use in rendered pages, applying all relevant field transforms (slots, richtext, etc.).
@@ -23,6 +42,7 @@ const EMPTY_FIELD_CONFIG = {} as const;
  * @param component The component or root data to resolve props for as it comes from the JSON data.
  * @param renderSlot A function that converts slot props to a ReactNode.
  * @param fieldTransforms User or additional field transforms to apply while rendering the final page props.
+ * @param cacheKey An object that keeps its identity across re-renders (the item data). Slot components are cached against it so slot content is not remounted.
  * @returns The props for the item, with slot props converted to ReactNodes and any field transforms applied.
  */
 function useRenderProps<
@@ -32,13 +52,21 @@ function useRenderProps<
   config: UserConfig,
   component: T,
   renderSlot: (dzProps: DropZoneProps & { content: Content }) => ReactNode,
-  fieldTransforms?: FieldTransforms
+  fieldTransforms?: FieldTransforms,
+  // Object whose identity is stable across re-renders, such as the item's data
+  cacheKey: object = component
 ): T["props"] {
+  // Keep slot component identity stable across renders so slot content is not remounted
+  const slotCache = getSlotCache(cacheKey);
+
   // Apply all transforms
   const transformedProps: T["props"] = useFieldTransforms(
     config,
     component as ComponentData,
-    { ...getSlotTransform(renderSlot), ...fieldTransforms },
+    {
+      ...getCachedSlotTransform(slotCache, renderSlot),
+      ...fieldTransforms,
+    },
     undefined,
     true
   );

@@ -14,7 +14,7 @@ import { useFieldTransformsTracked } from "../../field-transforms/use-field-tran
 
 import { getInlineTextTransform } from "../../field-transforms/default-transforms/inline-text-transform";
 import { getRichTextTransform } from "../../field-transforms/default-transforms/rich-text-transform";
-import { getSlotTransform } from "../../field-transforms/default-transforms/slot-transform";
+import { getEditorSlotTransform } from "../../field-transforms/default-transforms/slot-transform";
 
 export type UseEditorPropsOptions = {
   component: ComponentData;
@@ -34,18 +34,21 @@ const useEditorProps = ({
   const userFieldTransforms = useAppStore((s) => s.fieldTransforms);
 
   const componentId = component.props.id;
-  const componentIsLoading = useAppStore(
-    (s) => s.componentState[componentId]?.loadingCount > 0
-  );
   const componentReadOnly = useAppStore(
     useShallow((s) => s.state.indexes.nodes[componentId]?.data.readOnly)
   );
 
+  const slotTransform = useMemo(
+    () =>
+      getEditorSlotTransform(DropZoneEditPure, ({ zone }) => (
+        <ContextSlotRender componentId={componentId} zone={zone} />
+      )),
+    [componentId]
+  );
+
   const combinedFieldTransforms = useMemo(
     () => ({
-      ...getSlotTransform(DropZoneEditPure, (slotProps) => (
-        <ContextSlotRender componentId={componentId} zone={slotProps.zone} />
-      )),
+      ...slotTransform,
       ...getInlineTextTransform(),
       ...getRichTextTransform(),
       ...plugins.reduce<FieldTransforms>((acc, plugin) => {
@@ -59,15 +62,14 @@ const useEditorProps = ({
       }, {}),
       ...userFieldTransforms,
     }),
-    [plugins, userFieldTransforms, componentId]
+    [plugins, userFieldTransforms, slotTransform]
   );
 
   return useFieldTransformsTracked(
     config,
     component,
     combinedFieldTransforms,
-    componentReadOnly,
-    componentIsLoading
+    componentReadOnly
   );
 };
 

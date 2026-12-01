@@ -17,6 +17,7 @@ import {
   HorizontalRule,
   InlineCode,
   Italic,
+  Link,
   ListSelect,
   OrderedList,
   Strikethrough,
@@ -61,6 +62,7 @@ RichTextMenu.HeadingSelect = HeadingSelect;
 RichTextMenu.HorizontalRule = HorizontalRule;
 RichTextMenu.InlineCode = InlineCode;
 RichTextMenu.Italic = Italic;
+RichTextMenu.Link = Link;
 RichTextMenu.ListSelect = ListSelect;
 RichTextMenu.OrderedList = OrderedList;
 RichTextMenu.Strikethrough = Strikethrough;
@@ -108,6 +110,7 @@ export const LoadedRichTextMenuInner = ({
             <Bold />
             <Italic />
             <Underline />
+            <Link />
           </Group>
           <Group>
             <AlignSelect />

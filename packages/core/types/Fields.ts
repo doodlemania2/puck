@@ -64,6 +64,8 @@ export interface RichtextField<
   type: "richtext";
   contentEditable?: boolean;
   initialHeight?: CSSProperties["height"];
+  /** Hint shown while the field is empty. Editor only; never stored in the content. */
+  placeholder?: string;
   options?: Partial<PuckRichTextOptions>;
   renderMenu?: (props: {
     children: ReactNode;

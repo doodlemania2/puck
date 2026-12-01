@@ -86,6 +86,7 @@ type PuckProps<
   viewports?: Viewports;
   iframe?: IframeConfig;
   dnd?: DndConfig;
+  nonce?: string;
   initialHistory?: InitialHistory;
   metadata?: Metadata;
   dictionary?: Dictionary;
@@ -124,6 +125,7 @@ function PuckProvider<
     viewports = defaultViewports,
     iframe: _iframe,
     dnd,
+    nonce,
     initialHistory: _initialHistory,
     metadata,
     dictionary,
@@ -271,6 +273,7 @@ function PuckProvider<
         metadata,
         dictionary: dictionary || {},
         dnd,
+        nonce,
         fieldTransforms: loadedFieldTransforms,
       };
     },
@@ -288,6 +291,7 @@ function PuckProvider<
       metadata,
       dictionary,
       dnd,
+      nonce,
       loadedFieldTransforms,
     ]
   );
