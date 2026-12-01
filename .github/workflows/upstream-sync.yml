@@ -4,7 +4,7 @@ name: Sync upstream
 # On a merge conflict it opens one issue instead. Steps are in FORK_SYNC.md.
 on:
   schedule:
-    - cron: '0 9 * * 1' # Mondays 09:00 UTC
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -26,10 +26,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git remote add upstream https://github.com/puckeditor/puck.git
-          git fetch --quiet --tags upstream
+          # Upstream tags go to their own namespace, so our own release tags (v0.24.2 on doodle)
+          # never clash with upstream's tags of the same name.
+          git fetch --quiet --no-tags upstream '+refs/tags/*:refs/upstream-tags/*'
           TAG=$(git ls-remote --tags --refs upstream | awk '{sub("refs/tags/","",$2); print $2}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           echo "Latest upstream release: $TAG"
-          if git merge-base --is-ancestor "refs/tags/$TAG" HEAD; then
+          if git merge-base --is-ancestor "refs/upstream-tags/$TAG" HEAD; then
             echo "doodle already contains $TAG."
             exit 0
           fi
@@ -41,7 +43,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          if git merge --no-ff -m "chore: merge upstream $TAG" "refs/tags/$TAG"; then
+          if git merge --no-ff -m "chore: merge upstream $TAG" "refs/upstream-tags/$TAG"; then
             git push origin "$BRANCH"
             gh pr create --base doodle --head "$BRANCH" \
               --title "Sync with upstream Puck $TAG" \
