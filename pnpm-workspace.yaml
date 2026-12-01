@@ -21,6 +21,12 @@ allowBuilds:
 # `resolutions` (pnpm ignores `resolutions`); nested selectors use `>`.
 overrides:
   postcss: "^8.5.23"
+  # Dependabot rollup (#10): patched releases within the same major line.
+  "js-yaml@^3": "^3.15.2"
+  "browserslist@^4": "^4.28.7"
+  "immutable@^5": "^5.1.8"
+  "baseline-browser-mapping@^2": "^2.11.0"
+  "@babel/core@^7": "^7.29.6"
 
 minimumReleaseAgeExclude:
   - "@puckeditor/*"

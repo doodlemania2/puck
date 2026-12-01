@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "commander": "^10.0.1",
-    "glob": "^14.0.2",
+    "glob": "^14.0.7",
     "handlebars": "^4.7.10",
     "inquirer": "^9.2.7",
     "prettier": "^2.8.8"
