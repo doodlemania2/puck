@@ -163,7 +163,7 @@ importers:
         specifier: 0.4.0
         version: 0.4.0
       '@puckeditor/cli':
-        specifier: latest
+        specifier: 0.25.0-canary.8b6e0f33
         version: 0.25.0-canary.8b6e0f33(@types/node@20.19.41)
       '@radix-ui/react-popover':
         specifier: ^1.1.15
