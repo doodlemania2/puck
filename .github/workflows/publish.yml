@@ -39,7 +39,8 @@ jobs:
           DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.version=process.env.REF_NAME.replace(/^v/,'');p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          # The version comes from the tag, so a fork-only release (v0.24.3) needs no package.json bump.
           # A tag with a hyphen (v0.24.0-doodle.1) is a pre-release. It goes to the "next" dist-tag.
           case "$REF_NAME" in *-*) TAG_ARG='--tag next' ;; *) TAG_ARG='' ;; esac
           # pnpm pack resolves workspace: references; npm publish does the OIDC token exchange.
