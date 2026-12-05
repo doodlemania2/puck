@@ -3,6 +3,10 @@
 This is the public Doodle Project fork of Puck (MIT). The church-specific blocks live in
 STFoA-Church (`src/modules/sites/`), not here. This fork holds only changes that help every user.
 
+## Where it lives
+
+Forgejo (`git.cluster.thedoodleproject.net/doodlemania2/puck`) is canonical: push and open PRs there. GitHub `doodlemania2/puck` is a read-only push mirror; only `.github/workflows/publish.yml` runs on it. CI and the weekly sync live in `.forgejo/workflows/`.
+
 ## Branches
 
 - `main`: a clean mirror of `upstream/main`. Never commit to it.
@@ -24,14 +28,15 @@ Synced to: upstream v0.24.2
 - The source name stays `@puckeditor/core`. The publish workflow renames it at build time.
 - Consumers install it with an alias, so import paths do not change:
   `"@puckeditor/core": "npm:@doodlemania/puck@^0.24.2"`
-- Release: tag `vX.Y.Z` on `doodle`. A manual run of the workflow is a dry run.
+- Release: push a tag `vX.Y.Z` on `doodle` to Forgejo. The mirror carries it to GitHub, where `publish.yml` runs. A manual run of the workflow is a dry run. The version comes from the tag.
 - Auth: npm Trusted Publishing, no token. npm trusts GitHub Actions in `doodlemania2/puck`, workflow
   `publish.yml`, no environment. The job needs `id-token: write` and npm 11.5.1 or later, and publishes with
   `npm publish` (pnpm packs the tarball first). There is no `NPM_TOKEN` secret.
 - Pre-release policy: a tag with a hyphen, such as `v0.25.0-doodle.1`, publishes under the `next`
   dist-tag. `latest` moves only on a plain `vX.Y.Z` tag. Consumers pin the exact version.
-- Sync: the `Sync upstream` workflow runs each Monday. It opens a pull request that merges the latest
-  upstream release tag into `doodle`. On a conflict it opens an issue; this repo has Issues disabled, so the run fails instead and the failed-run email is the notice.
+- Sync: the `Sync upstream` workflow (Forgejo) runs each Monday. It opens a pull request that merges the latest
+  upstream release tag into `doodle`. On a conflict it opens an issue, or fails the run if Issues are off. It uses the
+  repo secret `PUCK_SYNC_TOKEN`.
 
 ## Patches carried
 
