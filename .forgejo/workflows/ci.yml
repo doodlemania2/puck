@@ -1,4 +1,5 @@
-# Fork CI. Runs on the doodle branch and on pull requests into it.
+# Fork CI on Forgejo (canonical). Runs on the doodle branch and on pull requests into it.
+# GitHub is a read-only mirror: only .github/workflows/publish.yml runs there.
 name: Build and Test ci
 
 on:
@@ -9,18 +10,16 @@ on:
 
 jobs:
   build-and-test:
-    # Public repo: a standard hosted runner, never a self-hosted one (fork PRs run untrusted code).
     # Never for Dependabot.
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ vars.RUNNER_LIGHT || 'tdp-linux' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm lint && pnpm format:check
