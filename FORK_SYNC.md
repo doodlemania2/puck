@@ -20,7 +20,7 @@ Forgejo (`git.cluster.thedoodleproject.net/doodlemania2/puck`) is canonical: pus
 4. Run `pnpm install --frozen-lockfile && pnpm test && pnpm build`.
 5. Push `doodle`. Update the "Synced to" line below.
 
-Synced to: upstream v0.24.2
+Synced to: upstream v0.24.3
 
 ## Publishing
 
@@ -46,6 +46,9 @@ List every patch here with its reason, so a rebase conflict is easy to judge.
    shows plain text only. Upstream injected the raw string with `dangerouslySetInnerHTML`, so a
    stored `<script>`, `javascript:` link or `onerror` handler reached server-rendered output.
    Test: `components/RichTextEditor/__tests__/render-fallback.spec.tsx`.
+   v0.24.3 added its own `sanitizeFallbackHtml` (formatted, sanitized HTML) for this component. We keep the plain-text
+   patch (stricter); the upstream sanitizer file is merged but unused, and upstream's component-level test for it is removed.
+   Callers pass a `field` prop that the plain-text version ignores.
 
 ## Opt-outs from upstream
 
