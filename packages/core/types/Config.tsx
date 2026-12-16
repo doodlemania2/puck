@@ -10,6 +10,7 @@ import { DefaultComponentProps, WithDefaultRootFieldProps } from "./Props";
 import { Permissions, Slot } from "./API";
 import {
   AssertHasValue,
+  DeclaredUserField,
   FieldsExtension,
   LeftOrExactRight,
   RenderFunc,
@@ -89,7 +90,9 @@ type ComponentConfigInternal<
       appState: AppState;
       parent: ComponentData | null;
     }
-  ) => Promise<Fields<FieldProps>> | Fields<FieldProps>;
+  ) =>
+    | Promise<Fields<FieldProps, DeclaredUserField<UserField>>>
+    | Fields<FieldProps, DeclaredUserField<UserField>>;
   resolveData?: (
     data: DataShape,
     params: {

@@ -2,6 +2,7 @@
 
 import getClassNameFactory from "../../../lib/get-class-name-factory";
 import styles from "../styles.module.css";
+import { RichtextField } from "../../../types";
 
 const getClassName = getClassNameFactory("RichTextEditor", styles);
 
@@ -32,7 +33,13 @@ export function htmlToPlainParagraphs(content: unknown): string[] {
     .filter(Boolean);
 }
 
-export function RichTextRenderFallback({ content }: { content: string }) {
+export function RichTextRenderFallback({
+  content,
+}: {
+  content: string;
+  /** Passed by upstream callers (v0.24.3); the plain-text fallback does not need it. */
+  field?: RichtextField;
+}) {
   return (
     <div className={getClassName()}>
       <div className="rich-text">
