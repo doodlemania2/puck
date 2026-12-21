@@ -1,3 +1,5 @@
+import { renderToStaticMarkup } from "react-dom/server.node";
+import { RichTextRenderFallback } from "../components/RenderFallback";
 import { sanitizeFallbackHtml } from "../lib/sanitize-fallback-html";
 
 describe("sanitizeFallbackHtml", () => {
@@ -62,5 +64,21 @@ describe("sanitizeFallbackHtml", () => {
   it("returns an empty string for non-string content", () => {
     expect(sanitizeFallbackHtml(undefined)).toBe("");
     expect(sanitizeFallbackHtml({ type: "doc" })).toBe("");
+  });
+});
+
+describe("RichTextRenderFallback", () => {
+  it("renders sanitized content straight away", () => {
+    const html = renderToStaticMarkup(
+      <RichTextRenderFallback
+        content={
+          '<p>Hello <strong>world</strong></p><img src="x" onerror="alert(1)">'
+        }
+        field={{ type: "richtext" }}
+      />
+    );
+
+    expect(html).toContain("<p>Hello <strong>world</strong></p>");
+    expect(html).not.toContain("onerror");
   });
 });

@@ -42,13 +42,8 @@ Synced to: upstream v0.24.3
 
 List every patch here with its reason, so a rebase conflict is easy to judge.
 
-1. `RichTextRenderFallback` (`packages/core/components/RichTextEditor/components/RenderFallback.tsx`):
-   shows plain text only. Upstream injected the raw string with `dangerouslySetInnerHTML`, so a
-   stored `<script>`, `javascript:` link or `onerror` handler reached server-rendered output.
-   Test: `components/RichTextEditor/__tests__/render-fallback.spec.tsx`.
-   v0.24.3 added its own `sanitizeFallbackHtml` (formatted, sanitized HTML) for this component. We keep the plain-text
-   patch (stricter); the upstream sanitizer file is merged but unused, and upstream's component-level test for it is removed.
-   Callers pass a `field` prop that the plain-text version ignores.
+None. The plain-text `RichTextRenderFallback` patch was dropped at v0.24.3 (Derek, 2026-12-21) in favour of upstream's
+`sanitizeFallbackHtml`.
 
 ## Opt-outs from upstream
 
