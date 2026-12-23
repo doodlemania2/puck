@@ -167,8 +167,11 @@ const CopyHostStyles = ({
       mirror.setAttribute(mirroredStyleAttribute, "true");
 
       // A cloned element never carries its nonce (browsers hide it from the
-      // DOM), so always re-apply the configured one.
-      if (nonce) {
+      // DOM), so re-apply the configured one. Only for styles the host document
+      // accepted: a style its CSP blocked has no sheet, and must stay blocked.
+      const { sheet, nonce: hostNonce } = el as HTMLStyleElement;
+
+      if (nonce && (sheet || hostNonce === nonce)) {
         mirror.setAttribute("nonce", nonce);
       }
 
