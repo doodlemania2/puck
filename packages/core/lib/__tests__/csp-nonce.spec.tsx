@@ -121,21 +121,17 @@ describe("CSP nonce for injected style elements", () => {
   });
 
   describe("AutoFrame mirrored host styles", () => {
-    it("re-applies the nonce to styles mirrored into the iframe", async () => {
-      const host = document.createElement("style");
-      host.textContent = ".host { color: red; }";
+    const mirrorHostStyle = async (host: HTMLStyleElement) => {
       document.head.append(host);
 
       const frameRef = { current: null as HTMLIFrameElement | null };
-      const Frame = () => (
+
+      const { container } = render(
         <AutoFrame className="frame" frameRef={frameRef}>
           <div />
-        </AutoFrame>
+        </AutoFrame>,
+        { wrapper: withStore("frame-nonce") }
       );
-
-      const { container } = render(<Frame />, {
-        wrapper: withStore("frame-nonce"),
-      });
 
       // jsdom does not load srcDoc, so stand in for the frame document
       const iframe = container.querySelector("iframe")!;
@@ -147,16 +143,47 @@ describe("CSP nonce for injected style elements", () => {
         fireEvent.load(iframe);
       });
 
-      await waitFor(() => {
-        const mirrored = frameRef.current?.contentDocument?.head.querySelector(
+      const getMirror = () =>
+        frameRef.current?.contentDocument?.head.querySelector(
           "[data-puck-style-mirror]"
         );
 
-        expect(mirrored).not.toBeNull();
-        expect(mirrored?.getAttribute("nonce")).toBe("frame-nonce");
-      });
-
+      await waitFor(() => expect(getMirror()).toBeTruthy());
       await act(async () => {});
+
+      return getMirror()!;
+    };
+
+    const createHostStyle = () => {
+      const host = document.createElement("style");
+      host.textContent = ".host { color: red; }";
+
+      return host;
+    };
+
+    // jsdom does not enforce CSP. Browsers leave `sheet` null on a blocked style
+    const block = (host: HTMLStyleElement) =>
+      Object.defineProperty(host, "sheet", { value: null });
+
+    it("re-applies the nonce to styles mirrored into the iframe", async () => {
+      const mirror = await mirrorHostStyle(createHostStyle());
+
+      expect(mirror.getAttribute("nonce")).toBe("frame-nonce");
+    });
+
+    it("gives no nonce to a style the host's CSP blocked", async () => {
+      const mirror = await mirrorHostStyle(block(createHostStyle()));
+
+      expect(mirror.hasAttribute("nonce")).toBe(false);
+    });
+
+    it("applies the nonce to a style that has no sheet yet but carries the host nonce", async () => {
+      const host = block(createHostStyle());
+      Object.defineProperty(host, "nonce", { value: "frame-nonce" });
+
+      const mirror = await mirrorHostStyle(host);
+
+      expect(mirror.getAttribute("nonce")).toBe("frame-nonce");
     });
   });
 });

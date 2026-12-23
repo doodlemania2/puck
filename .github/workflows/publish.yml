@@ -9,40 +9,74 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# The build job runs dependency code (install, test, build), so it gets no id-token.
+# Only the publish job, which runs no repo or dependency code, can publish to npm.
 permissions:
   contents: read
-  id-token: write # npm trusted publishing (OIDC) and provenance; no NPM_TOKEN is used
 
 jobs:
-  publish:
-    # Public repo, and npm provenance needs a GitHub-hosted runner.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build
+      - name: Rename and pack packages/core
+        working-directory: packages/core
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.version=process.env.GITHUB_REF_TYPE==='tag'?process.env.REF_NAME.replace(/^v/,''):'0.0.0-dryrun';p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          # The version comes from the tag, so a fork-only release (v0.24.3) needs no package.json bump.
+          # A run from a branch is always a dry run (workflow_dispatch) and has no version of its own.
+          # pnpm pack resolves workspace: references.
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/doodlemania-puck-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    # Required reviewer: Derek approves each run. npm trusts only this environment.
+    environment: npm
+    # Public repo, and npm provenance needs a GitHub-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # npm trusted publishing (OIDC) and provenance; no NPM_TOKEN is used
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
       - name: Check npm supports trusted publishing (needs 11.5.1 or later)
         run: |
           npm --version
           [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -1)" = 11.5.1 ] || { echo "npm too old for trusted publishing"; exit 1; }
-      - name: Rename and publish packages/core
-        working-directory: packages/core
+      - name: Publish to npm
         env:
           DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.version=process.env.REF_NAME.replace(/^v/,'');p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
-          # The version comes from the tag, so a fork-only release (v0.24.3) needs no package.json bump.
           # A tag with a hyphen (v0.24.0-doodle.1) is a pre-release. It goes to the "next" dist-tag.
           case "$REF_NAME" in *-*) TAG_ARG='--tag next' ;; *) TAG_ARG='' ;; esac
-          # pnpm pack resolves workspace: references; npm publish does the OIDC token exchange.
-          pnpm pack --pack-destination "$RUNNER_TEMP"
-          npm publish "$RUNNER_TEMP"/doodlemania-puck-*.tgz --access public --provenance $TAG_ARG $DRY
+          if [ "$GITHUB_REF_TYPE" != tag ]; then TAG_ARG='--tag next'; fi
+          # npm publish does the OIDC token exchange. A tarball runs no lifecycle scripts.
+          npm publish "$RUNNER_TEMP"/package/doodlemania-puck-*.tgz --access public --provenance $TAG_ARG $DRY
