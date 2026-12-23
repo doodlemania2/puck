@@ -35,8 +35,9 @@ jobs:
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
-          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.version=process.env.REF_NAME.replace(/^v/,'');p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          node -e "const f='package.json',p=require('./'+f);p.name='@doodlemania/puck';p.version=process.env.GITHUB_REF_TYPE==='tag'?process.env.REF_NAME.replace(/^v/,''):'0.0.0-dryrun';p.repository={type:'git',url:'git+https://github.com/doodlemania2/puck.git',directory:'packages/core'};p.bugs='https://github.com/doodlemania2/puck/issues';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
           # The version comes from the tag, so a fork-only release (v0.24.3) needs no package.json bump.
+          # A run from a branch is always a dry run (workflow_dispatch) and has no version of its own.
           # pnpm pack resolves workspace: references.
           pnpm pack --pack-destination "$RUNNER_TEMP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -48,6 +49,8 @@ jobs:
 
   publish:
     needs: build
+    # Required reviewer: Derek approves each run. npm trusts only this environment.
+    environment: npm
     # Public repo, and npm provenance needs a GitHub-hosted runner.
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -74,5 +77,6 @@ jobs:
         run: |
           # A tag with a hyphen (v0.24.0-doodle.1) is a pre-release. It goes to the "next" dist-tag.
           case "$REF_NAME" in *-*) TAG_ARG='--tag next' ;; *) TAG_ARG='' ;; esac
+          if [ "$GITHUB_REF_TYPE" != tag ]; then TAG_ARG='--tag next'; fi
           # npm publish does the OIDC token exchange. A tarball runs no lifecycle scripts.
           npm publish "$RUNNER_TEMP"/package/doodlemania-puck-*.tgz --access public --provenance $TAG_ARG $DRY
